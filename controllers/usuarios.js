@@ -8,10 +8,13 @@ function registrar(req, res) {
     let email = req.body.email;
     let password = req.body.password;
     let username = req.body.username;
-    let rol = req.body.rol; // admin o puede ser estandar
+    const rol = 'estandar';
 
-    if (!email || !password || !username || !rol) {
-        return res.status(400).send({ message: 'Debe enviar username, email, password y rol' });
+    if (!email || !password || !username) {
+        return res.status(400).send({ message: 'Debe enviar username, email y password' });
+    }
+    if (req.body.rol && req.body.rol !== rol) {
+        return res.status(400).send({ message: 'El registro público solo crea usuarios estándar' });
     }
     let usuario = new Usuario({
         username: username,
@@ -21,7 +24,9 @@ function registrar(req, res) {
     });
     usuario.save().then(
         (usuario) => {
-            res.status(200).send({ usuario: usuario });
+            const publico = usuario.toObject();
+            delete publico.password;
+            res.status(200).send({ usuario: publico });
         }
     ).catch(
         (err) => {

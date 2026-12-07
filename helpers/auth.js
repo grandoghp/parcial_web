@@ -1,25 +1,30 @@
 'use strict';
 
-let jwt = require('jwt-simple');
-let moment = require('moment');
+const jwt = require('jsonwebtoken');
 
-let secret = 'asdayiuttyi34578.,,qw';
+const secret = process.env.JWT_SECRET;
+if (!secret || Buffer.byteLength(secret, 'utf8') < 32) {
+    throw new Error('Configura JWT_SECRET con al menos 32 bytes antes de iniciar la API');
+}
 
 function createToken(usuario) {
     let payload = {
-        sub: usuario._id,
+        sub: String(usuario._id),
         email: usuario.email,
-        rol: usuario.rol, // Guardamos el rol para saber si es admin
-        iat: moment().unix(),
-        exp: moment().add(5, 'minutes').unix()
+        rol: usuario.rol
     };
-    return jwt.encode(payload, secret);
+    return jwt.sign(payload, secret, { algorithm: 'HS256', expiresIn: '5m' });
 }
 
 function validateToken(req, res, next) {
     try {
-        let token = req.headers.authorization.replace('Bearer ', '');
-        let payload = jwt.decode(token, secret);
+        const match = /^Bearer ([^\s]+)$/i.exec(req.headers.authorization || '');
+        if (!match) throw new Error('Falta el token');
+        const payload = jwt.verify(match[1], secret, { algorithms: ['HS256'] });
+        if (typeof payload.sub !== 'string' || !payload.sub ||
+            !Number.isFinite(payload.exp) || payload.exp <= Math.floor(Date.now() / 1000)) {
+            throw new Error('Token incompleto o caducado');
+        }
         req.header.userId = payload.sub; // Recordar el Id del usuario que hizo el login
         req.header.userRol = payload.rol; // Recordar el rol del usuario que hizo el logeo
         next();

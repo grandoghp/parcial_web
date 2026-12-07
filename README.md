@@ -1,36 +1,58 @@
-# Parcial Web - Backend API
+# API de usuarios y artículos
 
-Esta es la API del proyecto parcial desarrollada en Node.js, Express y MongoDB. Permite la gestión de usuarios (registro y login con JWT) y la gestión de artículos (creación y consulta, rutas protegidas).
+API académica en Node.js, Express y MongoDB. Incluye registro de usuarios, inicio de sesión con JWT y rutas de artículos con permisos diferenciados.
 
-## Requisitos Previos
+**Node.js 20.19+ · Express · Mongoose · MongoDB · bcrypt · JWT**
 
-Asegúrate de tener instalado en tu máquina lo siguiente:
-- [Node.js](https://nodejs.org/) (Versión 14 o superior)
-- [MongoDB](https://www.mongodb.com/try/download/community) corriendo localmente en el puerto por defecto (`27017`).
+## Ejecutar
 
-## Instalación y Configuración
-
-1. **Clona o descarga el repositorio** en tu entorno local.
-2. **Instala las dependencias** abriendo una terminal en la carpeta principal del proyecto y ejecutando:
-   ```bash
-   npm install
-   ```
-3. **Inicia la base de datos**. Comprueba que el servicio local de MongoDB se encuentre activo (la API se conectará automáticamente a la base de datos `ejemploweb`).
-
-## Ejecución del Servidor
-
-Para iniciar el servidor, corre el siguiente comando en la raíz del proyecto:
-```bash
-node index.js
+```sh
+git clone https://github.com/grandoghp/parcial_web.git
+cd parcial_web
+npm ci
 ```
-Verás por la consola un mensaje indicando `Conexion exitosa`, lo que significa que el servidor está escuchando en el puerto **1702** y se conectó correctamente a MongoDB.
 
-## Tecnologías Utilizadas
-- **Express**: Framework web para Node.js.
-- **Mongoose**: Modelado de objetos para conectar con MongoDB.
-- **Bcryptjs**: Encriptación de contraseñas de los usuarios.
-- **JWT-Simple / Moment**: Generación y validación de tokens de sesión.
-- **Body-Parser**: Manejo automático de cuerpo a formato JSON.
+Copia `.env.example` como `.env`. Configura `MONGODB_URI`, `PORT` y una `JWT_SECRET` local de al menos 32 bytes. Para generar una clave, ejecuta lo siguiente y copia el resultado a `.env`:
 
----
-*Para instrucciones más detalladas sobre cómo probar cada endpoint en Postman u otra herramienta, revisa el [`MANUAL_DE_USUARIO.md`](./MANUAL_DE_USUARIO.md).*
+```sh
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+npm start
+```
+
+MongoDB debe estar activo. La dirección predeterminada es `http://127.0.0.1:1702`. El archivo `.env` no se incluye en Git.
+
+## Rutas
+
+| Método | Ruta | Acceso |
+| --- | --- | --- |
+| POST | `/api/usuario/registrar` | Público; crea usuarios estándar |
+| POST | `/api/usuario/login` | Público; devuelve un JWT de cinco minutos |
+| GET | `/api/articulos` | Usuario autenticado |
+| POST | `/api/articulo` | Usuario autenticado con rol `admin` |
+
+Consulta los cuerpos de ejemplo en [el manual de la API](MANUAL_DE_USUARIO.md).
+
+## Autenticación
+
+Las contraseñas se guardan con bcrypt. La firma JWT usa una clave de entorno y el algoritmo HS256; la API rechaza tokens caducados o malformados. El registro público no permite autoasignarse el rol de administrador y su respuesta no incluye el hash de la contraseña.
+
+## Pruebas
+
+```sh
+npm test
+```
+
+Las pruebas verifican firma y caducidad del JWT, formato de la cabecera, algoritmo, configuración de la clave y restricciones del registro. La escritura del usuario se sustituye en memoria; no son pruebas de integración con MongoDB.
+
+## Organización
+
+- `routes/`: rutas de usuarios y artículos.
+- `controllers/`: operaciones de registro, login y artículos.
+- `models/`: modelos Mongoose.
+- `helpers/auth.js`: emisión y validación de JWT.
+- `application.js`: ensamblaje de Express.
+- `index.js`: conexión a MongoDB e inicio del servidor.
+
+## Alcance
+
+Proyecto académico. Para un servicio público faltan controles como límites de intentos, validación más estricta de entradas y un flujo de administración de roles. Los administradores deben asignarse mediante un proceso confiable fuera del registro público. Cambiar `JWT_SECRET` invalida los tokens emitidos con la clave anterior.
